@@ -1,0 +1,21 @@
+name: oidc-probe
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - name: show oidc token claims
+        run: |
+          echo "ACTOR=$GITHUB_ACTOR REPO=$GITHUB_REPOSITORY REF=$GITHUB_REF EVENT=$GITHUB_EVENT_NAME"
+          TOK=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          echo "$TOK" > tok.json
+          python3 -c "
+import json,base64
+t=json.load(open('tok.json'))['value'].split('.')[1]
+t+='='*(-len(t)%4)
+print(base64.urlsafe_b64decode(t).decode())"
